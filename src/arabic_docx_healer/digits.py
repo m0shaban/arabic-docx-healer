@@ -11,7 +11,7 @@ from collections.abc import Mapping
 from typing import Any
 
 _EASTERN_TRANS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
-_WESTERN_TRANS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
+_WESTERN_TRANS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
 
 _TECHNICAL_VALUE_RE = re.compile(
     r"(?:"
@@ -26,12 +26,14 @@ _TECHNICAL_VALUE_RE = re.compile(
 
 # Inline tokens inside a longer Arabic sentence that must remain ASCII digits
 _INLINE_PROTECTED_RE = re.compile(
-    r"(https?://\S+"
+    r"((?:https?|ftp|file)://\S+"
+    r"|/api/\S+"
+    r"|\\\\[^\s]+"
     r"|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
     r"|[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
     r"|\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b"
     r"|[A-Za-z]:\\[^\s]+"
-    r"|\b[\w.-]+\.(?:pdf|docx?|xlsx?|csv|json|xml|zip|png|jpe?g)\b)",
+    r"|\b[\w.-]+\.(?:pdf|docx?|xlsx?|xlsm|csv|json|xml|yaml|yml|txt|md|zip|png|jpe?g|tiff?|gif)\b)",
     re.IGNORECASE,
 )
 

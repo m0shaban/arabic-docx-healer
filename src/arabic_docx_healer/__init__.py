@@ -28,7 +28,7 @@ from .ooxml import (
 )
 from .tables import fix_crushed_line_spacing, heal_table_rtl_and_widths
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 __all__ = [
     "__version__",

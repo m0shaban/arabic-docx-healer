@@ -14,7 +14,7 @@ from docx.shared import Pt, RGBColor
 
 from .digits import to_eastern_digits
 
-# Strict ECMA-376 CT_PPr child element order (<w:rPr> MUST be last).
+# Strict ECMA-376 CT_PPr child element order.
 # Inserting elements out of order causes Word to warn about unreadable XML.
 _PPR_CHILD_ORDER: tuple[str, ...] = (
     "pStyle",
@@ -51,9 +51,93 @@ _PPR_CHILD_ORDER: tuple[str, ...] = (
     "divId",
     "cnfStyle",
     "rPr",
+    "sectPr",
+    "pPrChange",
+)
+
+_RPR_CHILD_ORDER: tuple[str, ...] = (
+    "rStyle",
+    "rFonts",
+    "b",
+    "bCs",
+    "i",
+    "iCs",
+    "caps",
+    "smallCaps",
+    "strike",
+    "dstrike",
+    "outline",
+    "shadow",
+    "emboss",
+    "imprint",
+    "noProof",
+    "snapToGrid",
+    "vanish",
+    "webHidden",
+    "color",
+    "spacing",
+    "w",
+    "kern",
+    "position",
+    "sz",
+    "szCs",
+    "highlight",
+    "u",
+    "effect",
+    "bdr",
+    "shd",
+    "fitText",
+    "vertAlign",
+    "rtl",
+    "cs",
+    "em",
+    "lang",
+    "eastAsianLayout",
+    "specVanish",
+    "oMath",
+    "rPrChange",
 )
 
 _PPR_RANK: dict[str, int] = {qn(f"w:{name}"): idx for idx, name in enumerate(_PPR_CHILD_ORDER)}
+_RPR_RANK: dict[str, int] = {qn(f"w:{name}"): idx for idx, name in enumerate(_RPR_CHILD_ORDER)}
+_FALSE_XML_VALS: frozenset[str] = frozenset({"0", "false", "off"})
+
+
+def _is_toggle_enabled(parent: Any, tag: str) -> bool:
+    """Return True iff OOXML toggle element ``tag`` exists and is not explicitly disabled."""
+    if parent is None:
+        return False
+    el = parent.find(qn(tag))
+    if el is None:
+        return False
+    val = el.get(qn("w:val"))
+    return val is None or val.strip().lower() not in _FALSE_XML_VALS
+
+
+def _ensure_toggle_enabled(parent: Any, tag: str) -> None:
+    el = parent.find(qn(tag))
+    if el is None:
+        parent.append(OxmlElement(tag))
+    else:
+        val = el.get(qn("w:val"))
+        if val is not None and val.strip().lower() in _FALSE_XML_VALS:
+            del el.attrib[qn("w:val")]
+
+
+def sort_rpr_children(r_pr: Any) -> bool:
+    """Reorder ``<w:rPr>`` children to strictly match ECMA-376 CT_RPr order."""
+    if r_pr is None:
+        return False
+    children = list(r_pr)
+    ranks = [_RPR_RANK.get(el.tag, 999) for el in children]
+    if ranks == sorted(ranks):
+        return False
+    for child in children:
+        r_pr.remove(child)
+    children.sort(key=lambda el: _RPR_RANK.get(el.tag, 999))
+    for child in children:
+        r_pr.append(child)
+    return True
 
 
 @dataclass(frozen=True)
@@ -152,11 +236,14 @@ def style_run_arabic(
             r_pr.append(sz_cs)
         sz_cs.set(qn("w:val"), half_pt)
 
-    if bold is True and r_pr.find(qn("w:bCs")) is None:
-        r_pr.append(OxmlElement("w:bCs"))
+    if bold is True:
+        _ensure_toggle_enabled(r_pr, "w:bCs")
+    elif bold is False:
+        for old_bcs in r_pr.findall(qn("w:bCs")):
+            r_pr.remove(old_bcs)
 
-    if r_pr.find(qn("w:rtl")) is None:
-        r_pr.append(OxmlElement("w:rtl"))
+    _ensure_toggle_enabled(r_pr, "w:rtl")
+    sort_rpr_children(r_pr)
 
 
 def set_paragraph_rtl(
@@ -174,14 +261,18 @@ def set_paragraph_rtl(
     automatically to ``left`` unless ``center`` or ``both`` is requested.
     """
     p_pr = paragraph._p.get_or_add_pPr()
-    if p_pr.find(qn("w:bidi")) is None:
-        p_pr.append(OxmlElement("w:bidi"))
+    _ensure_toggle_enabled(p_pr, "w:bidi")
 
     if align is not None:
         for old_jc in p_pr.findall(qn("w:jc")):
             p_pr.remove(old_jc)
         jc = OxmlElement("w:jc")
-        jc_val = "left" if align == "right" else align
+        if align == "right":
+            jc_val = "left"  # Under <w:bidi/>, ECMA-376 logical start (visual right) is 'left'
+        elif align == "left":
+            jc_val = "right"  # Under <w:bidi/>, visual left (logical end) is 'right'
+        else:
+            jc_val = align
         jc.set(qn("w:val"), jc_val)
         p_pr.append(jc)
 
@@ -248,7 +339,7 @@ def set_cell_text_rtl(
     cell: Any,
     text: str,
     *,
-    font_name: str = "Arial",
+    font_name: str | None = None,
     size_pt: float | None = None,
     bold: bool | None = None,
     align: str | None = "center",
@@ -272,8 +363,11 @@ def set_cell_text_rtl(
             resolved_size = float(first_run.font.size.pt)
         if resolved_bold is None:
             resolved_bold = bool(first_run.bold)
-        if first_run.font.name:
+        if resolved_font is None and first_run.font.name:
             resolved_font = str(first_run.font.name)
+
+    if resolved_font is None:
+        resolved_font = "Arial"
 
     if resolved_size is None:
         resolved_size = 10.0
@@ -322,7 +416,7 @@ def inspect_docx_rtl_issues(
         paragraphs_total += 1
         p_pr = p._p.find(qn("w:pPr"))
         text = (p.text or "").strip()
-        if text and (p_pr is None or p_pr.find(qn("w:bidi")) is None):
+        if text and not _is_toggle_enabled(p_pr, "w:bidi"):
             missing_bidi += 1
         if p_pr is not None:
             if not is_ppr_order_valid(p_pr):
@@ -344,7 +438,7 @@ def inspect_docx_rtl_issues(
 
     for tbl in doc.tables:
         tbl_pr = tbl._tbl.tblPr
-        if tbl_pr is None or tbl_pr.find(qn("w:bidiVisual")) is None:
+        if not _is_toggle_enabled(tbl_pr, "w:bidiVisual"):
             missing_bidi_visual += 1
         if tbl_pr is not None:
             for ind in tbl_pr.findall(qn("w:tblInd")):
@@ -366,8 +460,13 @@ def inspect_docx_rtl_issues(
             if col_ws and sum(col_ws) > avail_twips + 400:
                 overflowing_tables += 1
 
+        seen_table_tcs: set[int] = set()
         for row in tbl.rows:
             for cell in unique_row_cells(row):
+                tc_id = id(cell._tc)
+                if tc_id in seen_table_tcs:
+                    continue
+                seen_table_tcs.add(tc_id)
                 for p in cell.paragraphs:
                     _audit_paragraph(p)
 

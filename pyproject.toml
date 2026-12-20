@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arabic-docx-healer"
-version = "0.1.0"
+version = "0.1.1"
 description = "ECMA-376 OpenXML RTL layout healer, table geometry repair, safe Arabic-Indic digit localizer, and page-budget compactor for Arabic DOCX documents (with MCP server)"
 readme = "README.md"
 requires-python = ">=3.10"
