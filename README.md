@@ -4,6 +4,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/downloads/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![MCP Ready](https://img.shields.io/badge/MCP-stdio%20JSON--RPC%202.0-purple.svg)](#mcp-server)
+[![m0shaban/arabic-docx-healer MCP server](https://glama.ai/mcp/servers/m0shaban/arabic-docx-healer/badges/score.svg)](https://glama.ai/mcp/servers/m0shaban/arabic-docx-healer)
 
 Production **ECMA-376 OpenXML RTL layout healer** for Arabic and bilingual `.docx` files built with `python-docx` — plus a zero-dependency **Model Context Protocol (MCP)** stdio server.
 
