@@ -1,0 +1,97 @@
+[build-system]
+requires = ["setuptools>=77.0.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "arabic-docx-healer"
+version = "0.1.0"
+description = "ECMA-376 OpenXML RTL layout healer, table geometry repair, safe Arabic-Indic digit localizer, and page-budget compactor for Arabic DOCX documents (with MCP server)"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [
+    { name = "Mohamed Shaban", email = "m.shaban@nisronix.com" },
+]
+keywords = [
+    "arabic",
+    "docx",
+    "openxml",
+    "ecma-376",
+    "rtl",
+    "bidi",
+    "python-docx",
+    "word",
+    "tables",
+    "mcp",
+    "model-context-protocol",
+    "python",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Information Technology",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Office/Business :: Office Suites",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+    "Topic :: Text Processing :: Linguistic",
+    "Operating System :: OS Independent",
+    "Typing :: Typed",
+]
+dependencies = [
+    "python-docx>=1.1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "ruff>=0.6.0",
+    "mypy>=1.10.0",
+    "build>=1.2.0",
+    "twine>=5.0.0",
+]
+
+[project.scripts]
+arabic-docx-healer = "arabic_docx_healer.healer:main"
+arabic-docx-healer-mcp = "arabic_docx_healer.mcp_server:main"
+
+[project.urls]
+Homepage = "https://github.com/m0shaban/arabic-docx-healer"
+Documentation = "https://github.com/m0shaban/arabic-docx-healer#readme"
+Repository = "https://github.com/m0shaban/arabic-docx-healer"
+Issues = "https://github.com/m0shaban/arabic-docx-healer/issues"
+Website = "https://nisronix.com"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["py.typed"]
+
+[tool.pytest.ini_options]
+minversion = "8.0"
+addopts = "-ra -q"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+
+[[tool.mypy.overrides]]
+module = ["docx", "docx.*", "lxml", "lxml.*"]
+ignore_missing_imports = true
