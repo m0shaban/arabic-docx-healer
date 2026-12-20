@@ -1,0 +1,106 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 408" width="1200" height="408" role="img" aria-label="arabic-docx-healer before and after comparison fixing ECMA-376 OpenXML ordering, reversed tables, broken URL digits, and clipped spacing">
+  <style>
+    .sans { font-family: Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+    .mono { font-family: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  </style>
+  
+  <defs>
+    <pattern id="docx-light-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#F1F5F9" stroke-width="1"/>
+    </pattern>
+    <linearGradient id="docx-light-fade" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+      <stop offset="70%" stop-color="#FFFFFF" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.95"/>
+    </linearGradient>
+    <marker id="docx-light-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 8 5 L 1 9" fill="none" stroke="#64748B" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="docx-light-arrow-accent" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 8 5 L 1 9" fill="none" stroke="#1D4ED8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="docx-light-arrow-ok" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 8 5 L 1 9" fill="none" stroke="#15803D" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="docx-light-arrow-bad" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1 L 8 5 L 1 9" fill="none" stroke="#B91C1C" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect width="1200" height="408" rx="12" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <rect width="1200" height="408" rx="12" fill="url(#docx-light-grid)"/>
+  <rect width="1200" height="408" rx="12" fill="url(#docx-light-fade)"/>
+
+  <text x="40" y="40" class="sans" font-size="16" font-weight="600" fill="#0F172A">arabic-docx-healer · OpenXML RTL repair</text>
+  <text x="1160" y="40" text-anchor="end" class="mono" font-size="12" fill="#64748B">v0.1.1 · ECMA-376 · python-docx + MCP</text>
+
+  <!-- Left panel: BEFORE -->
+  <rect x="40" y="64" width="516" height="316" rx="12" fill="#F8FAFC" stroke="#FECACA" stroke-width="1"/>
+  <rect x="56" y="80" width="84" height="24" rx="6" fill="#FEF2F2" stroke="#FECACA" stroke-width="1"/>
+  <text x="98" y="96" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#B91C1C">BEFORE</text>
+  <text x="154" y="96" class="sans" font-size="13" fill="#475569">Raw generated .docx</text>
+
+  <!-- Defect 1: XML order -->
+  <rect x="56" y="118" width="484" height="52" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="72" y="138" class="mono" font-size="11" fill="#B91C1C">CT_PPr order invalid (triggers Word repair dialog)</text>
+  <text x="72" y="158" class="mono" font-size="12" fill="#475569">&lt;w:pPr&gt; &lt;w:rPr/&gt;  &lt;w:bidi/&gt;  &lt;w:spacing/&gt; &lt;/w:pPr&gt;</text>
+
+  <!-- Defect 2: Reversed table -->
+  <rect x="56" y="180" width="484" height="68" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="72" y="200" class="mono" font-size="11" fill="#B91C1C">Table renders LTR (no bidiVisual) + negative tblInd</text>
+  <rect x="72" y="214" width="120" height="22" rx="4" fill="#F1F5F9" stroke="#E2E8F0"/>
+  <rect x="196" y="214" width="180" height="22" rx="4" fill="#F1F5F9" stroke="#E2E8F0"/>
+  <rect x="380" y="214" width="144" height="22" rx="4" fill="#F1F5F9" stroke="#E2E8F0"/>
+  <text x="132" y="229" text-anchor="middle" class="mono" font-size="11" fill="#64748B">Status</text>
+  <text x="286" y="229" text-anchor="middle" class="mono" font-size="11" fill="#64748B">Amount</text>
+  <text x="452" y="229" text-anchor="middle" class="mono" font-size="11" fill="#64748B"># (1. ١)</text>
+
+  <!-- Defect 3: Corrupted digits (separate text nodes to prevent BiDi reordering) -->
+  <rect x="56" y="258" width="484" height="48" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="72" y="277" class="mono" font-size="11" fill="#B91C1C">Naive digit replace breaks technical strings</text>
+  <text x="72" y="295" class="mono" font-size="12" fill="#475569">https://nisronix.com/v&#x200E;٢</text>
+  <text x="292" y="295" class="mono" font-size="12" fill="#64748B">·</text>
+  <text x="312" y="295" class="mono" font-size="12" fill="#475569">١٩٢.١٦٨.١.١٠</text>
+
+  <!-- Defect 4: Clipped spacing -->
+  <rect x="56" y="316" width="484" height="48" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="72" y="335" class="mono" font-size="11" fill="#B91C1C">Tight exact lineRule clips Arabic marks</text>
+  <text x="72" y="353" class="mono" font-size="12" fill="#475569">w:line="200"  w:lineRule="exact"</text>
+
+  <!-- Center transition arrow -->
+  <line x1="564" y1="222" x2="634" y2="222" stroke="#1D4ED8" stroke-width="1.6" marker-end="url(#docx-light-arrow-accent)"/>
+  <text x="600" y="208" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#1D4ED8">heal_docx</text>
+
+  <!-- Right panel: AFTER -->
+  <rect x="644" y="64" width="516" height="316" rx="12" fill="#F8FAFC" stroke="#BBF7D0" stroke-width="1"/>
+  <rect x="660" y="80" width="76" height="24" rx="6" fill="#F0FDF4" stroke="#BBF7D0" stroke-width="1"/>
+  <text x="698" y="96" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#15803D">AFTER</text>
+  <text x="750" y="96" class="sans" font-size="13" fill="#475569">Schema-valid ECMA-376 RTL .docx</text>
+
+  <!-- Fix 1: XML order -->
+  <rect x="660" y="118" width="484" height="52" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="676" y="138" class="mono" font-size="11" fill="#15803D">CT_PPr &amp; CT_RPr children sorted cleanly</text>
+  <text x="676" y="158" class="mono" font-size="12" fill="#0F172A">&lt;w:pPr&gt; &lt;w:spacing/&gt;  &lt;w:bidi/&gt;  &lt;w:rPr/&gt; &lt;/w:pPr&gt;</text>
+
+  <!-- Fix 2: RTL table -->
+  <rect x="660" y="180" width="484" height="68" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="676" y="200" class="mono" font-size="11" fill="#15803D">bidiVisual enabled, vMerge deduped, margins clamped</text>
+  <rect x="676" y="214" width="144" height="22" rx="4" fill="#F0FDF4" stroke="#BBF7D0"/>
+  <rect x="824" y="214" width="180" height="22" rx="4" fill="#F1F5F9" stroke="#E2E8F0"/>
+  <rect x="1008" y="214" width="120" height="22" rx="4" fill="#F1F5F9" stroke="#E2E8F0"/>
+  <text x="748" y="229" text-anchor="middle" class="mono" font-size="11" fill="#15803D"># (1)</text>
+  <text x="914" y="229" text-anchor="middle" class="mono" font-size="11" fill="#0F172A">Amount</text>
+  <text x="1068" y="229" text-anchor="middle" class="mono" font-size="11" fill="#0F172A">Status</text>
+
+  <!-- Fix 3: Protected digits -->
+  <rect x="660" y="258" width="484" height="48" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="676" y="277" class="mono" font-size="11" fill="#15803D">URLs, IPs, emails &amp; UUIDs stay Western; prose localized</text>
+  <text x="676" y="295" class="mono" font-size="12" fill="#0F172A">https://nisronix.com/v2</text>
+  <text x="878" y="295" class="mono" font-size="12" fill="#64748B">·</text>
+  <text x="898" y="295" class="mono" font-size="12" fill="#0F172A">192.168.1.10</text>
+  <text x="1014" y="295" class="mono" font-size="12" fill="#15803D">(٢٠٢٦)</text>
+
+  <!-- Fix 4: Safe spacing -->
+  <rect x="660" y="316" width="484" height="48" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="676" y="335" class="mono" font-size="11" fill="#15803D">Minimum lineRule="atLeast" preserves diacritics</text>
+  <text x="676" y="353" class="mono" font-size="12" fill="#0F172A">w:line="280"  w:lineRule="atLeast"</text>
+</svg>
