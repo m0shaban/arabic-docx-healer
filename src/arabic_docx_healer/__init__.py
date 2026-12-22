@@ -9,6 +9,7 @@ from .budget import (
     shrink_docx_geometry,
 )
 from .digits import (
+    convert_runs_to_eastern_digits,
     is_protected_technical_value,
     localize_value,
     to_eastern_digits,
@@ -28,7 +29,7 @@ from .ooxml import (
 )
 from .tables import fix_crushed_line_spacing, heal_table_rtl_and_widths
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 __all__ = [
     "__version__",
@@ -36,6 +37,7 @@ __all__ = [
     "HealConfig",
     "HealReport",
     "PageBudgetResult",
+    "convert_runs_to_eastern_digits",
     "count_pdf_pages",
     "enforce_page_budget",
     "fix_crushed_line_spacing",

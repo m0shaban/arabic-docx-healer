@@ -13,7 +13,7 @@ import docx
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 
-from .digits import to_eastern_digits
+from .digits import convert_runs_to_eastern_digits
 from .ooxml import (
     DocxRtlAudit,
     inspect_docx_rtl_issues,
@@ -86,14 +86,45 @@ def _heal_paragraph(
     if sort_ppr_children(p_pr):
         reordered += 1
 
-    for run in paragraph.runs:
-        if run._r.xpath(".//w:drawing | .//w:pict"):
+    runs = list(paragraph.runs)
+    drawing_flags = [bool(run._r.xpath(".//w:drawing | .//w:pict")) for run in runs]
+
+    if config.convert_eastern_digits and runs:
+        # Build paragraph-level run sequence, inserting a None boundary if a drawing/pict
+        # or hyperlink sits between runs so technical tokens split across formatting runs
+        # (e.g. "https://example.com/v" + bold "2") stay intact while unrelated segments stay separate.
+        hyperlink_tag = qn("w:hyperlink")
+        run_tag = qn("w:r")
+        run_map = {run._r: idx for idx, run in enumerate(runs)}
+        tokens: list[str | None] = []
+        token_to_run_idx: list[int | None] = []
+
+        for child in paragraph._p:
+            if child.tag == run_tag and child in run_map:
+                idx = run_map[child]
+                if drawing_flags[idx]:
+                    tokens.append(None)
+                    token_to_run_idx.append(None)
+                else:
+                    tokens.append(runs[idx].text or "")
+                    token_to_run_idx.append(idx)
+            elif child.tag == hyperlink_tag:
+                tokens.append(None)
+                token_to_run_idx.append(None)
+
+        converted = convert_runs_to_eastern_digits(
+            tokens,
+            protect_technical=config.protect_technical_tokens,
+        )
+        for run_idx, new_text in zip(token_to_run_idx, converted, strict=True):
+            if run_idx is not None and new_text is not None:
+                run = runs[run_idx]
+                if run.text and new_text != run.text:
+                    run.text = new_text
+
+    for run, has_drawing in zip(runs, drawing_flags, strict=True):
+        if has_drawing:
             continue
-        if config.convert_eastern_digits and run.text:
-            run.text = to_eastern_digits(
-                run.text,
-                protect_technical=config.protect_technical_tokens,
-            )
         if config.enforce_run_rtl and run.text:
             r_pr = run._r.get_or_add_rPr()
             had_rtl = r_pr.find(qn("w:rtl")) is not None

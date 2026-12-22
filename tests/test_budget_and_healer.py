@@ -90,3 +90,41 @@ def test_shrink_docx_geometry_and_closed_loop_budget(tmp_path: Path) -> None:
     assert result.passes_applied == 2
     assert result.pdf_path is not None
     assert count_pdf_pages(result.pdf_path) == 1
+
+
+def test_heal_docx_protects_url_split_across_formatted_runs(tmp_path: Path) -> None:
+    """Regression test: visible URL '/v2' stays ASCII even when only '2' is bold in its own run."""
+    src = tmp_path / "split_url.docx"
+    dst = tmp_path / "split_url_healed.docx"
+
+    doc = docx.Document()
+    p = doc.add_paragraph()
+    p.add_run("تقرير عام 2026 على الرابط https://nisronix.com/v")
+    bold_digit = p.add_run("2")
+    bold_digit.bold = True
+    p.add_run(" — المرجع 99")
+
+    tbl = doc.add_table(rows=1, cols=1)
+    cell_p = tbl.rows[0].cells[0].paragraphs[0]
+    cell_p.add_run("البريد dev")
+    bold_cell_digit = cell_p.add_run("7")
+    bold_cell_digit.bold = True
+    cell_p.add_run("@nisronix.com عدد 12")
+    doc.save(str(src))
+
+    heal_docx(
+        src,
+        dst,
+        config=HealConfig(convert_eastern_digits=True, protect_technical_tokens=True),
+    )
+
+    reopened = docx.Document(str(dst))
+    healed_p = reopened.paragraphs[0]
+    assert healed_p.text == "تقرير عام ٢٠٢٦ على الرابط https://nisronix.com/v2 — المرجع ٩٩"
+    assert healed_p.runs[1].text == "2"
+    assert healed_p.runs[1].bold is True
+
+    healed_cell_p = reopened.tables[0].rows[0].cells[0].paragraphs[0]
+    assert healed_cell_p.text == "البريد dev7@nisronix.com عدد ١٢"
+    assert healed_cell_p.runs[1].text == "7"
+    assert healed_cell_p.runs[1].bold is True

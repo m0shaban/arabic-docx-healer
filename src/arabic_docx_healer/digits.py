@@ -7,7 +7,7 @@ while automatically protecting URLs, email addresses, UUIDs, IPv4 addresses, and
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 _EASTERN_TRANS = str.maketrans("0123456789", "٠١٢٣٤٥٦٧٨٩")
@@ -16,7 +16,7 @@ _WESTERN_TRANS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "0123
 _TECHNICAL_VALUE_RE = re.compile(
     r"(?:"
     r"\.(?:pdf|docx?|xlsx?|xlsm|csv|png|jpe?g|tiff?|gif|txt|zip|json|md|xml|yaml|yml)$"
-    r"|^(?:https?://|ftp://|file://|/api/|\\|[A-Za-z]:\\)"
+    r"|^(?:https?://|ftp://|file://|www\.|/api/|\\|[A-Za-z]:\\)"
     r"|^\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?$"
     r"|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
     r"|^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$"
@@ -27,6 +27,7 @@ _TECHNICAL_VALUE_RE = re.compile(
 # Inline tokens inside a longer Arabic sentence that must remain ASCII digits
 _INLINE_PROTECTED_RE = re.compile(
     r"((?:https?|ftp|file)://\S+"
+    r"|www\.\S+"
     r"|/api/\S+"
     r"|\\\\[^\s]+"
     r"|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"
@@ -71,6 +72,46 @@ def to_eastern_digits(value: Any, *, protect_technical: bool = True) -> str:
         else:
             out.append(part.translate(_EASTERN_TRANS))
     return "".join(out)
+
+
+def convert_runs_to_eastern_digits(
+    run_texts: Sequence[str | None],
+    *,
+    protect_technical: bool = True,
+) -> list[str | None]:
+    """Convert ASCII digits across multiple formatting runs while protecting cross-run tokens.
+
+    Evaluates token protection across contiguous text runs (such as a URL where only a
+    digit is bold, e.g. ``https://example.com/v`` + ``2``) and slices the result back to
+    each run's exact length so XML run boundaries and formatting remain intact.
+    ``None`` entries act as non-text boundaries (such as inline drawings or hyperlinks)
+    so tokens never merge across visual breaks.
+    """
+    result: list[str | None] = [None] * len(run_texts)
+    seg_indices: list[int] = []
+    seg_texts: list[str] = []
+
+    def _flush() -> None:
+        if not seg_indices:
+            return
+        combined = "".join(seg_texts)
+        converted = to_eastern_digits(combined, protect_technical=protect_technical)
+        offset = 0
+        for idx, orig in zip(seg_indices, seg_texts, strict=True):
+            end = offset + len(orig)
+            result[idx] = converted[offset:end]
+            offset = end
+        seg_indices.clear()
+        seg_texts.clear()
+
+    for idx, text in enumerate(run_texts):
+        if text is None:
+            _flush()
+        else:
+            seg_indices.append(idx)
+            seg_texts.append(text)
+    _flush()
+    return result
 
 
 def to_western_digits(value: Any) -> str:
